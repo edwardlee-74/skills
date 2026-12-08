@@ -1,0 +1,5 @@
+# 매장 실데이터 (개인정보 포함) — 커밋 금지
+store-data/
+**/store-data/
+__pycache__/
+.pytest_cache/

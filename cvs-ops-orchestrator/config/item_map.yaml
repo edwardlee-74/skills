@@ -1,0 +1,23 @@
+# 정산서·손익표 항목명 → 표준 항목 키 매핑 (ingest.py)
+# 표준 키
+#   settlement 섹션: sales, gross_profit, hq_fee, owner_settlement
+#   expense 섹션   : rent, labor, social_insurance, electricity, vat, waste_loss,
+#                    card_fee, supplies, telecom, maintenance, other
+# 새 항목명이 나오면 ingest.py가 'unmapped'로 보고 → 점주 확인 후 여기에 추가
+settlement:
+  sales: [총매출, 매출액, 매출, 판매액]
+  gross_profit: [매출총이익, 총이익]
+  hq_fee: [가맹수수료, 본부수수료, 본부몫, 가맹본부 배분액]
+  owner_settlement: [정산금, 점주정산금, 점주 정산금, 송금액, 점주수입, 경영주 정산금]
+expense:
+  rent: [임대료, 월세, 임차료]
+  labor: [인건비, 급여, 아르바이트, 알바비]
+  social_insurance: [4대보험, 사대보험, 4대보험료]
+  electricity: [전기료, 전기요금, 전력비]
+  vat: [부가세, 부가가치세]
+  waste_loss: [폐기, 폐기손실, 로스, 재고차손]
+  card_fee: [카드수수료, 카드 수수료]
+  supplies: [소모품, 소모품비]
+  telecom: [통신비, 인터넷]
+  maintenance: [수선비, 유지보수]
+  other: [기타, 잡비]

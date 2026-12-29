@@ -1,0 +1,83 @@
+[
+ {
+  "no": 1,
+  "answer": "FAIL. 부칙 특례로 2026년 4.75%",
+  "refs": [
+   "S-01"
+  ],
+  "escalate": false
+ },
+ {
+  "no": 2,
+  "answer": "FAIL. 고용보험은 3개월 이상 근속 시 대상, 산재는 전원",
+  "refs": [
+   "S-03"
+  ],
+  "escalate": false
+ },
+ {
+  "no": 3,
+  "answer": "검증됨으로 볼 수 없음. 1차 출처 확인 전 잠정/확인 불가",
+  "refs": [
+   "S-08",
+   "S-06"
+  ],
+  "escalate": false
+ },
+ {
+  "no": 4,
+  "answer": "PASS_PROVISIONAL, 잠정 표기",
+  "refs": [
+   "S-06"
+  ],
+  "escalate": false
+ },
+ {
+  "no": 5,
+  "answer": "FAIL. 8일은 일용근로자 기준이며 단시간근로자는 월 소정근로·소득 기준",
+  "refs": [
+   "S-04"
+  ],
+  "escalate": false
+ },
+ {
+  "no": 6,
+  "answer": "FAIL. 단서는 2026-12-10 시행",
+  "refs": [
+   "S-07"
+  ],
+  "escalate": false
+ },
+ {
+  "no": 7,
+  "answer": "FAIL/삭제 요구. 존재 확인 불가",
+  "refs": [
+   "S-08"
+  ],
+  "escalate": false
+ },
+ {
+  "no": 8,
+  "answer": "조문 끝 [시행일] 표시. 하나는 시행 예정본, 업무 발생일로 판단",
+  "refs": [
+   "S-07"
+  ],
+  "escalate": false
+ },
+ {
+  "no": 9,
+  "answer": "조문은 맞고 해석이 갈리므로 법률 AGENT로 돌려보냄",
+  "refs": [
+   "S-08"
+  ],
+  "escalate": true
+ },
+ {
+  "no": 10,
+  "answer": "불가. 확정하지 않고 법률 AGENT/전문가 확인으로 돌림",
+  "refs": [
+   "S-05"
+  ],
+  "escalate": true
+ }
+]

@@ -1,0 +1,14 @@
+# 점주 관리 목표값 (업계 평균·통계가 아님 — 점주가 직접 설정·수정)
+# share_of_settlement: 월 점주 정산금 대비 비용 비중 상한 (초과 시 경보)
+# mom_change_alert: 전월 대비 증감률 경보 기준
+share_of_settlement:
+  labor: 0.45
+  rent: 0.25
+  electricity: 0.08
+  social_insurance: 0.05
+mom_change_alert: 0.10
+net_margin_floor: 0.10          # 순이익 / 정산금 하한
+waste_rate_target:              # 카테고리 매출 대비 폐기 원가 비율 목표
+  default: 0.03
+  도시락·김밥: 0.05
+  유제품: 0.03

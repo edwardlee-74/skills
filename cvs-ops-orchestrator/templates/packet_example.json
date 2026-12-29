@@ -1,0 +1,17 @@
+{
+  "task_id": "2026-11-HR-002",
+  "month": "2026-11",
+  "type": "insurance",
+  "owner": "hr",
+  "requested_by": "orchestrator",
+  "inputs": [{"path": "store-data/ledger/payroll_2026-11.csv", "desc": "급여대장"}],
+  "outputs": [{"path": "store-data/ledger/insurance_2026-11.csv", "desc": "4대보험 원장"}],
+  "evidence": [
+    {"claim": "근로자 부담 합계 계산", "source": "scripts/insurance.py", "type": "calc"},
+    {"claim": "국민연금 근로자 4.75%", "source": "config/rates_2026.yaml#national_pension", "type": "rate"}
+  ],
+  "legal_review": {"required": true, "status": "pending", "opinion_path": null, "risk": null},
+  "red_team": {"status": "pending", "report_path": null, "rejections": 0},
+  "status": "in_review",
+  "notes": "E04 월 60시간 미만 — 가입 예외 여부 법률 확인 요청"
+}

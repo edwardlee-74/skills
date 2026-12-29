@@ -63,7 +63,7 @@ def test_regular_headcount_rule():
 
 
 def test_insurance_regular():
-    r = calc_one(2_000_000, 100, R)
+    r = calc_one(2_000_000, 25, R)
     assert r["pension_employee"] == 95_000
     assert r["health_employee"] == 71_900
     assert r["ltc_employee"] == 9_440          # 71,900 × 13.14% = 9,447.66 → 10원 미만 절사
@@ -73,14 +73,57 @@ def test_insurance_regular():
     assert r["industrial_employer"] is None
 
 
-def test_insurance_short_time_and_age():
-    assert calc_one(500_000, 50, R)["employee_total"] == 0
-    r = calc_one(2_000_000, 100, R, {"age": "61"})
+def test_insurance_short_time_by_insurance():
+    """60h 미만이라고 전부 제외하지 않는다 (고용보험법 시행령 제3조②1호, 국민연금법 시행령 제2조4호)."""
+    r = calc_one(577_920, 12, R, month="2026-12", hire="2026-01-05")
+    assert r["exemptions"] == "pension,health" and r["review"] == ""
+    assert r["employment_employee"] == 5_200 and r["employment_employer"] == 6_640
+    # 계약기간 3개월 미만이면 고용보험도 제외, 기간을 모르면 판단 필요
+    assert calc_one(577_920, 12, R, month="2026-12", hire="2026-12-01", contract_end="2027-01-31")["employer_total"] == 0
+    r = calc_one(577_920, 12, R, month="2026-12", hire="2026-12-01")
+    assert r["employer_total"] == 0 and "employment" in r["review"] and r["employer_extra_if_applied"] == 6_640
+    # 정확히 3개월 계약은 적용
+    assert calc_one(577_920, 12, R, month="2026-12", hire="2026-12-01", contract_end="2027-02-28")["employment_employer"] == 6_640
+
+
+def test_insurance_income_and_boundary():
+    r = calc_one(2_200_000, 12, R, month="2026-12", hire="2026-01-05")     # 고시금액 이상 → 연금 가입
+    assert r["pension_employee"] == 104_500 and r["health_employee"] == 0
+    r = calc_one(577_920, 14, R, month="2026-12", hire="2026-01-05")       # 주14h = 월 60.8h 경계
+    assert "pension" in r["review"] and "health" in r["review"] and r["employment_employer"] == 6_640
+    r = calc_one(577_920, 14, R, {"pension_exempt": "Y", "health_exempt": "Y"}, "2026-12", "2026-01-05")
+    assert r["review"] == "" and r["employer_total"] == 6_640
+    assert "pension" in calc_one(577_920, None, R, month="2026-12", hire="2026-01-05")["review"]
+
+
+def test_insurance_2027_income_basis():
+    r27 = load_rates(month="2027-01")
+    r = calc_one(800_000, 12, r27, month="2027-01", hire="2027-01-04")
+    assert r["employment_employee"] == 7_200                               # 보수 기준 충족 → 근속 무관
+    assert "employment" in calc_one(700_000, 12, r27, month="2027-01", hire="2027-01-04")["review"]
+    assert calc_one(2_000_000, 25, r27, month="2027-01")["pension_employee"] == 100_000
+    kept = calc_one(780_000, 15, r27, month="2027-01", hire="2026-12-01", contract_end="2027-01-31")
+    assert kept["employment_employee"] == 7_020                            # 2027년 전 가입자는 자격 유지
+
+
+def test_rates_follow_payroll_month():
+    import pytest
+    assert load_rates(month="2027-01")["minimum_wage"]["hourly"] == 10_700
+    assert load_rates(month="2026-12")["minimum_wage"]["hourly"] == 10_320
+    with pytest.raises(FileNotFoundError):
+        load_rates(month="2030-01")
+
+
+def test_insurance_age():
+    r = calc_one(2_000_000, 25, R, {"age": "66", "hired_after_65": "Y"})
+    assert r["employment_employee"] == 0 and r["employment_employer"] == 5_000   # 고용안정 0.25%만
+    r = calc_one(2_000_000, 25, R, {"age": "61"})
     assert r["pension_employee"] == 0 and r["health_employee"] == 71_900
 
 
 def test_insurance_pension_floor():
-    assert calc_one(300_000, 70, R)["pension_employee"] == 19_000   # 하한 400,000 × 4.75%
+    assert calc_one(300_000, 16, R, month="2026-06")["pension_employee"] == 19_000   # 하한 400,000 × 4.75%
+    assert calc_one(300_000, 16, R, month="2026-07")["pension_employee"] == 19_470   # 하한 410,000 × 4.75% = 19,475
 
 
 def test_severance_uses_ordinary_wage_when_higher():
@@ -111,6 +154,8 @@ def test_calendar_weekend_shift():
     assert shift_weekend(date(2027, 7, 10)) == date(2027, 7, 12)   # 토 → 월
     titles = [e["title"] for e in fixed_deadlines(2027)]
     assert sum("4대보험료 납부" in t for t in titles) == 12
+    assert sum("간이지급명세서" in t for t in titles) == 12                  # 2027: 1월(전년 하반기) + 2~12월 매월
+    assert sum("간이지급명세서" in e["title"] for e in fixed_deadlines(2026)) == 2
 
 
 def test_mask_pii():

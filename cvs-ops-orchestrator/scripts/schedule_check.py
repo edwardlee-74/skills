@@ -19,6 +19,8 @@ from payroll import shift_hours, week_key
 
 
 def regular_headcount(shifts: list[dict], month: str, threshold: int = 5) -> dict:
+    """달력상 해당 월로 근사 산정. 법령 기준은 '사유 발생일 전 1개월'이므로(교재 L-22)
+    경계선이면 그 기간의 근무기록만 넣어 다시 산정한다."""
     y, m = map(int, month.split("-"))
     daily: dict[date, set[str]] = defaultdict(set)
     for sh in shifts:
@@ -86,7 +88,7 @@ def main() -> None:
     ap.add_argument("--as-of")
     ap.add_argument("--rates")
     a = ap.parse_args()
-    rates = load_rates(a.rates)
+    rates = load_rates(a.rates, a.month)
     shifts = read_csv(a.shifts)
     res = {
         "month": a.month,

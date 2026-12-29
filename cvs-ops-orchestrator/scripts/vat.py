@@ -60,7 +60,7 @@ def main() -> None:
     ap.add_argument("--rates")
     a = ap.parse_args()
     emit(calc_vat(a.taxable_sales, a.taxable_purchases, a.card_sales, not a.exclusive, a.exempt_sales,
-                  a.credit_used_ytd, a.prior_year_sales, a.prepaid, load_rates(a.rates), a.period_end))
+                  a.credit_used_ytd, a.prior_year_sales, a.prepaid, load_rates(a.rates, a.period_end), a.period_end))
 
 
 if __name__ == "__main__":

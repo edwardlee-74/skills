@@ -109,7 +109,10 @@ def calc_payroll(employees: list[dict], shifts: list[dict], month: str, headcoun
             "weekly_holiday_hours": round(holiday_h, 2), "overtime_hours": round(overtime_h, 2),
             "night_hours": round(night_h, 2), "base_pay": base_pay, "weekly_holiday_pay": holiday_pay,
             "premium_pay": premium_pay, "gross_pay": gross,
-            "monthly_hours_for_insurance": round(work_h + holiday_h, 2),
+            # 4대보험 가입 판정용 (소정근로시간 기준 — 계약시간이 없으면 insurance.py가 '판단 필요'로 표시)
+            "contract_weekly_hours": contract_wh if contract_wh is not None else "",
+            "hire_date": emp.get("hire_date", ""), "contract_end": emp.get("contract_end", ""),
+            "work_days": sum(1 for sh in by_emp.get(eid, []) if sh["date"].startswith(month)),
         })
 
     return {
@@ -135,7 +138,7 @@ def main() -> None:
     ap.add_argument("--out", help="급여대장 CSV 경로 (예: store-data/ledger/payroll_2026-11.csv)")
     a = ap.parse_args()
 
-    rates = load_rates(a.rates)
+    rates = load_rates(a.rates, a.month)
     shifts = read_csv(a.shifts)
     headcount, premium = a.headcount, None
     if headcount is None:

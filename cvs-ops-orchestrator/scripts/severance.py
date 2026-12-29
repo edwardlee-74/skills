@@ -57,6 +57,7 @@ def calc_severance(hire: date, last_work_day: date, wages_3m: int, weekly_hours:
         "pay_deadline": str(leave + timedelta(days=lr["severance_pay_deadline_days"])),  # 초일불산입(민법 제157조)
         "notes": [
             "퇴직소득세 원천징수 별도 (홈택스 퇴직소득세 계산)",
+            "퇴직금은 근로자의 IRP 계정으로 이전해 지급 (교재 L-12, 55세 이후 퇴직 등 예외)",
             "주15h 판정은 퇴직 전 4주 평균이 아닌 전체 재직기간 기준 — 기간별 변동 시 법률 AGENT 검토",
             "지급기일 연장은 당사자 합의 필요 (근로기준법 제36조 단서)",
         ],
@@ -78,7 +79,7 @@ def main() -> None:
     ap.add_argument("--rates")
     a = ap.parse_args()
     emit(calc_severance(parse_date(a.hire), parse_date(a.leave), a.wages_3m, a.weekly_hours, a.hourly,
-                        a.daily_hours, a.bonus_1y, a.leave_pay_1y, load_rates(a.rates)))
+                        a.daily_hours, a.bonus_1y, a.leave_pay_1y, load_rates(a.rates, a.leave)))
 
 
 if __name__ == "__main__":

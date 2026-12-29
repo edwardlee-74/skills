@@ -59,22 +59,26 @@ def check_payroll(a, rates) -> dict:
 
 
 def check_insurance(a, rates) -> dict:
-    from insurance import SECTIONS, calc_one
+    from insurance import SECTIONS, calc_row
     members = {m["employee_id"]: m for m in read_csv(a.members)} if a.members else {}
     pay = {p["employee_id"]: p for p in read_csv(a.payroll)}
-    issues = []
+    issues, pending = [], []
     for row in read_csv(a.ledger):
         p = pay.get(row["employee_id"])
         if not p:
             issues.append(f"{row['employee_id']}: 급여대장에 없음")
             continue
-        exp = calc_one(int(p["gross_pay"]), float(p["monthly_hours_for_insurance"]), rates, members.get(row["employee_id"]))
+        exp = calc_row(p, rates, members.get(row["employee_id"]))
+        if exp["review"]:
+            pending.append(f"{row['employee_id']}: 가입 판단 필요 — {exp['review']}")
         for k in ("employee_total", "employer_total"):
             if int(row[k]) != exp[k]:
                 issues.append(f"{row['employee_id']}: {k} 원장 {int(row[k]):,} ≠ 재계산 {exp[k]:,}")
     un = unverified_sections(rates, SECTIONS)
     if rates["industrial_accident"].get("employer_rate") is None:
         un.append("industrial_accident: 요율 미입력(산재 미산정)")
+    un += pending
+    issues += [f"{eid}: 4대보험 원장 누락" for eid in pay.keys() - {r["employee_id"] for r in read_csv(a.ledger)}]
     return {"check": "insurance", "verdict": verdict(issues, un), "issues": issues, "unverified_rates": un}
 
 
@@ -139,7 +143,11 @@ def main() -> None:
     p = sub.add_parser("packet"); p.add_argument("--file", required=True)
     sub.add_parser("rates")
     a = ap.parse_args()
-    rates = load_rates(a.rates)
+    month = getattr(a, "month", None)
+    if a.cmd == "insurance":
+        rows = read_csv(a.payroll)
+        month = rows[0]["month"] if rows else None
+    rates = load_rates(a.rates, month)
     if a.cmd == "rates":
         un = [k for k, v in rates.items() if isinstance(v, dict) and v.get("status") != "verified"]
         emit({"check": "rates", "verdict": verdict([], un), "unverified_rates": un})

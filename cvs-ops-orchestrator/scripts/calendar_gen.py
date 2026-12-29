@@ -14,6 +14,7 @@ employees.csv 선택 열: probation_end, contract_end, health_cert_expiry, hire_
 from __future__ import annotations
 
 import argparse
+from calendar import monthrange
 from datetime import date, timedelta
 
 from _common import emit, parse_date, read_csv, write_csv
@@ -36,7 +37,8 @@ def fixed_deadlines(year: int, semiannual_withholding: bool = False) -> list[dic
         add(date(year, m, 10), "4대보험료 납부 (전월분)", "인사", "국민건강보험공단 통합징수")
         if not semiannual_withholding:
             add(date(year, m, 10), "원천세 신고·납부 (전월 지급분)", "인사→회계", "소득세법 제128조")
-        add(date(year, m, 15), "4대보험 취득·상실 신고 마감 (전월 입·퇴사자)", "인사", "각 보험법 신고기한")
+        add(date(year, m, 15), "고용보험 등 취득·상실 신고 마감 (전월 입·퇴사자) — 건강보험은 사유 발생 후 14일 이내", "인사",
+            "고용보험법 시행령 제7조, 국민건강보험법 제8·10조")
         last = (date(year, m % 12 + 1, 1) if m < 12 else date(year + 1, 1, 1)) - timedelta(days=1)
         add(last, "일용근로소득 지급명세서 제출 (전월분, 일용직 있는 경우)", "인사", "소득세법 제164조")
     if semiannual_withholding:
@@ -48,8 +50,14 @@ def fixed_deadlines(year: int, semiannual_withholding: bool = False) -> list[dic
     add(date(year, 10, 25), "부가세 2기 예정고지 납부", "회계", "부가가치세법 제48조③")
     add(date(year, 3, 10), "근로소득 지급명세서 제출·연말정산 신고", "인사", "소득세법 제164조")
     add(date(year, 5, 31), "종합소득세 신고·납부 (성실신고 대상은 6/30)", "회계", "소득세법 제70조")
-    add(date(year, 7, 31), "간이지급명세서(근로) 제출 — 상반기 (제출주기 변경 여부 확인)", "인사", "소득세법 제164조의3")
-    add(date(year + 1, 1, 31), "간이지급명세서(근로) 제출 — 하반기", "인사", "소득세법 제164조의3")
+    # 2027-01-01 이후 지급분부터 매월 제출 (소득세법 제164조의3, 교재 T-16)
+    if year <= 2027:
+        add(date(year, 1, 31), f"간이지급명세서(근로) 제출 — {year - 1}년 하반기", "인사", "소득세법 제164조의3")
+    if year < 2027:
+        add(date(year, 7, 31), "간이지급명세서(근로) 제출 — 상반기", "인사", "소득세법 제164조의3")
+    else:
+        for m in range(2 if year == 2027 else 1, 13):
+            add(date(year, m, monthrange(year, m)[1]), "간이지급명세서(근로) 제출 (전월 지급분)", "인사", "소득세법 제164조의3")
     return ev
 
 

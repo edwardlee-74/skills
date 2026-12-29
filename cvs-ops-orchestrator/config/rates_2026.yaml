@@ -4,9 +4,9 @@
 #  - 모든 값에는 source(1차 출처)와 status를 둔다.
 #  - status: verified(Red Team이 1차 출처로 확인) | needs_verification(작성 시점 기준 값, 확인 전)
 #  - needs_verification 값으로 계산한 결과는 "잠정"으로만 보고한다.
-#  - 연도가 바뀌면 rates_YYYY.yaml을 새로 만들고 scripts는 --rates 옵션으로 선택한다.
+#  - 연도가 바뀌면 rates_YYYY.yaml을 새로 만든다. scripts는 급여 월의 연도로 파일을 자동 선택한다(--rates로 덮어쓰기 가능).
 year: 2026
-as_of: "2026-12-08"
+as_of: "2026-12-29"
 
 minimum_wage:
   hourly: 10320            # 원/시간
@@ -17,36 +17,44 @@ national_pension:          # 국민연금
   total_rate: 0.095        # 2026년부터 9.5% (연금개혁, 매년 0.5%p 인상 → 13%)
   employee_rate: 0.0475
   employer_rate: 0.0475
-  base_floor: 400000       # 기준소득월액 하한 (2025.7~2026.6 적용)
-  base_ceiling: 6370000    # 기준소득월액 상한 (2025.7~2026.6 적용)
-  source: "국민연금공단 nps.or.kr / 국민연금법 제88조"
-  status: needs_verification
-  note: "기준소득월액 상·하한은 매년 7월 변경 — 7월 이후 급여는 신규 값 확인"
+  base_limits:             # 기준소득월액 하한·상한 (매년 7월 변경)
+    - {from: "2025-07", floor: 400000, ceiling: 6370000}   # 고시 원문 미대조 — 2026-06 이전 급여는 재확인
+    - {from: "2026-07", floor: 410000, ceiling: 6590000}
+  source: "국민연금법 제88조 및 부칙 연금보험료 특례(2026년 1만분의 475) / 보건복지부고시 제2026-31호 (law.go.kr)"
+  status: verified   # 2026-12-29 Red Team 법령 원문 대조
 
 health_insurance:          # 건강보험
   total_rate: 0.0719
   employee_rate: 0.03595
   employer_rate: 0.03595
-  source: "국민건강보험공단 nhis.or.kr / 보건복지부 건강보험정책심의위원회 결정"
-  status: needs_verification
+  source: "국민건강보험법 시행령 제44조① (1만분의 719)"
+  status: verified   # 2026-12-29 Red Team 법령 원문 대조
 
 long_term_care:            # 장기요양보험 (건강보험료에 곱함)
   rate_of_health_premium: 0.1314
-  source: "국민건강보험공단 nhis.or.kr"
-  status: needs_verification
+  source: "노인장기요양보험법 시행령 제4조 (100만분의 9,448) ÷ 건강보험료율 7.19%"
+  status: verified   # 2026-12-29 Red Team 법령 원문 대조
 
 employment_insurance:      # 고용보험
   employee_rate: 0.009     # 실업급여 근로자분
   employer_rate: 0.009     # 실업급여 사업주분
   employer_stability_rate: 0.0025   # 고용안정·직업능력개발 (150인 미만)
-  source: "고용보험 및 산업재해보상보험의 보험료징수 등에 관한 법률 시행령 / 근로복지공단"
-  status: needs_verification
+  source: "보험료징수법 시행령 제12조① (실업급여 1천분의 18, 150명 미만 1만분의 25)"
+  status: verified   # 2026-12-29 Red Team 법령 원문 대조
 
 industrial_accident:       # 산재보험 (전액 사업주)
   employer_rate: null      # 사업장별 고지 요율 입력 필수 (업종요율+출퇴근재해요율)
   source: "근로복지공단 산재보험료율 고시 — 사업장 고지서 확인"
   status: needs_verification
   note: "값이 null이면 insurance.py는 산재보험을 '미산정'으로 표시하고 계산을 막지 않는다"
+
+coverage:                  # 4대보험 가입 판정 기준 (references/legal/insurance.md)
+  monthly_hours: 60                # 월 소정근로 60h 미만이면 단시간 (연금·건강·고용)
+  weekly_hours: 15                 # 고용보험은 주 15h 미만도 단시간
+  employment_basis: hours          # 2026년은 시간 기준
+  pension_income_threshold: 2200000   # 월 소득이 이 금액 이상이면 60h 미만도 연금 가입 (고시 원문 미확인)
+  source: "국민연금법 시행령 제2조, 국민건강보험법 시행령 제9조, 고용보험법 시행령 제3조"
+  status: needs_verification
 
 labor_rules:
   weekly_holiday_min_hours: 15     # 주휴수당: 1주 소정근로 15시간 이상 (근로기준법 제18조③, 제55조)
@@ -67,5 +75,5 @@ vat:
   card_sales_credit_annual_cap: 10000000
   card_sales_credit_eligible_until: "2027-12-31"
   card_sales_credit_max_prior_year_sales: 1000000000   # 직전연도 공급가액 10억 이하 개인사업자
-  source: "국세청 nts.go.kr / 부가가치세법 제46조"
-  status: needs_verification
+  source: "부가가치세법 제46조, 시행령 제88조③"
+  status: verified   # 2026-12-29 Red Team 법령 원문 대조

@@ -8,18 +8,41 @@ import csv
 import json
 import re
 import sys
+from calendar import monthrange
 from datetime import date, datetime
 from pathlib import Path
 
 import yaml
 
 PKG_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_RATES = PKG_ROOT / "config" / "rates_2026.yaml"
+CONFIG = PKG_ROOT / "config"
+DEFAULT_YEAR = 2026
 
 
-def load_rates(path: str | Path | None = None) -> dict:
-    with open(path or DEFAULT_RATES, encoding="utf-8") as f:
+def load_rates(path: str | Path | None = None, month: str | None = None) -> dict:
+    """요율 로드. path가 없으면 month(YYYY-MM)의 연도에 맞는 rates_YYYY.yaml을 쓴다.
+    해당 연도 파일이 없으면 다른 연도 값으로 계산하지 않고 중단한다."""
+    if path is None:
+        year = int(month[:4]) if month else DEFAULT_YEAR
+        path = CONFIG / f"rates_{year}.yaml"
+        if not path.exists():
+            raise FileNotFoundError(f"{path.name} 없음 — {year}년 요율 파일을 먼저 만들고 Red Team 검증을 받으십시오")
+    with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+def pension_base_limits(np_: dict, month: str | None) -> tuple[int, int]:
+    """기준소득월액 (하한, 상한). 7월에 바뀌므로 급여 월 이하의 마지막 구간을 쓴다."""
+    periods = np_["base_limits"]
+    chosen = [p for p in periods if month is None or p["from"] <= month]
+    p = (chosen or periods)[-1 if chosen else 0]
+    return p["floor"], p["ceiling"]
+
+
+def add_months(d: date, n: int) -> date:
+    y, m = divmod(d.month - 1 + n, 12)
+    y, m = d.year + y, m + 1
+    return date(y, m, min(d.day, monthrange(y, m)[1]))
 
 
 def unverified_sections(rates: dict, sections: list[str]) -> list[str]:

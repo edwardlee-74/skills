@@ -14,8 +14,9 @@ description: GS25 편의점 가맹점 운영 총괄 오케스트레이터. 회�
 2. **법률 검토 필수 업무**(퇴직, 4대보험, 해고·계약변경, 부가세 등 세무, 인허가)는 법률 AGENT 의견서 없이 진행·확정 금지.
 3. **모든 산출물은 Red Team 판정**(PASS / PASS_PROVISIONAL / FAIL)을 받는다. PASS_PROVISIONAL은 "잠정"이라고 표기한다.
 4. **출처 없는 주장 금지.** 법령은 조문 번호 + 1차 출처(law.go.kr 등), 요율은 `config/rates_*.yaml`의 source를 인용한다.
-5. **개인정보**: 주민번호·계좌는 `_common.mask_pii` 규칙대로 마스킹해 보고. 실데이터는 `store-data/`(git 제외)에만 둔다.
-6. 반려 2회 초과 시 `status=escalated`로 점주에게 판단을 요청한다.
+5. **교재 우선.** 각 AGENT는 업무 전에 `references/legal/`의 담당 교재를 읽고 항목 번호로 근거를 댄다. `잠정` 항목을 근거로 쓴 결과는 "잠정"이다.
+6. **개인정보**: 주민번호·계좌는 `_common.mask_pii` 규칙대로 마스킹해 보고. 실데이터는 `store-data/`(git 제외)에만 둔다.
+7. 반려 2회 초과 시 `status=escalated`로 점주에게 판단을 요청한다.
 
 ## 1. 조직과 소유권
 
@@ -24,10 +25,23 @@ description: GS25 편의점 가맹점 운영 총괄 오케스트레이터. 회�
 | 회계 | `agents/accounting.md` | 손익 원장, 비용통제표, 부가세 추정 | 서브에이전트 |
 | 인사 | `agents/hr.md` | 급여대장, 4대보험 원장, 직원 서류철, 퇴직 처리, 근무스케줄 점검 | 서브에이전트 |
 | 채용 | `agents/recruiting.md` | 공고·면접·합격자 패킷 | **별도 원격 세션** (§4) |
-| 법률 | `agents/legal.md` | 법률 의견서, 체크리스트 갱신 | 서브에이전트 |
+| 법률 | `agents/legal.md` | 법률 의견서, 법률 교재 갱신 제안 | 서브에이전트 |
 | 재고·발주 | `agents/inventory.md` | 폐기·로스 원장, 발주 조정안 | 서브에이전트 |
 | Red Team | `agents/red-team.md` | 검증 보고서, 요율 검증 상태 | 서브에이전트 (작성자와 다른 인스턴스) |
 | 총괄(본인) | 이 파일 | 작업 패킷, 컴플라이언스 캘린더, 월간 보고서, 중복·병목 리포트 | — |
+
+**법률 교재 배정** (`references/legal/`, 같은 내용은 한 곳에만 두고 번호로 참조)
+
+| AGENT | 필독 교재 |
+|---|---|
+| 회계 | tax, franchise, privacy |
+| 인사 | labor, insurance, hiring, privacy |
+| 채용 | hiring, labor(L-01~05·11·16·17), insurance 요약표, privacy |
+| 재고·발주 | food-permits, franchise, privacy |
+| 법률 | 8개 전체 |
+| Red Team | source-check + 검증 대상 교재 |
+
+총괄이 법률 AGENT로 넘기는 기준: 각 역할 파일의 "법률 AGENT로 넘기는 기준"에 해당하거나, 근거 항목이 `잠정`이거나, 교재에 없는 법률 질문일 때.
 
 업무별 담당·검토·승인(RACI)은 `references/collaboration-matrix.md`가 기준이다.
 
@@ -74,7 +88,8 @@ Agent 도구(general-purpose)로 호출하고 프롬프트에 다음을 넣는�
 1. 해당 `agents/*.md` 전체 내용 (역할 정의)
 2. 패킷 JSON 경로와 내용
 3. 스킬 루트 절대경로, `store-data/` 절대경로
-4. "결과는 패킷의 outputs/evidence를 채워 저장하고, 계산은 scripts만 사용할 것"
+4. 필독 교재의 절대경로와 "먼저 교재를 읽고 근거 항목 번호를 evidence에 적을 것"
+5. "결과는 패킷의 outputs/evidence를 채워 저장하고, 계산은 scripts만 사용할 것"
 
 서로 의존 없는 AGENT(예: 인사·재고)는 한 메시지에서 동시에 호출한다.
 Red Team은 **작성자 AGENT와 별개 호출**로, 산출물·원본 입력·패킷만 주고 작성자의 추론 과정은 주지 않는다(독립 검증).
@@ -104,7 +119,7 @@ Red Team은 **작성자 AGENT와 별개 호출**로, 산출물·원본 입력·�
 | 인건비를 회계·인사가 각각 계산 | 급여대장이 유일 원천, 회계는 참조 | `pnl.py --payroll-summary` 의 `ssot_mismatch` |
 | 4대보험을 회계가 재계산 | 인사 원장만 사용 | `pnl.py --insurance-summary` |
 | 폐기손실 이중 반영 | 재고 AGENT `owner_burden` ↔ 손익 `waste_loss` 대사 | 수치 비교 후 차이 보고 |
-| 같은 법률 쟁점 반복 검토 | `references/labor-law-checklist.md` 등에 결론 캐시, 법령 개정·사실관계 변경 시에만 재검토 | 법률 AGENT가 캐시 사용 여부 명시 |
+| 같은 법률 쟁점 반복 검토 | `references/legal/`에 결론을 항목 번호로 보관, 법령 개정·사실관계 변경 시에만 재검토 | 법률 AGENT가 교재 적용 여부 명시 |
 | 같은 원본을 여러 AGENT가 각자 파싱 | ingest는 총괄이 1회, 모두 `ledger/`만 읽음 | `state/dedup_log.csv` |
 
 월말에 `state/dedup_log.csv`(일자, 업무, 중복 유형, 조치)와 반려율·단계별 소요를 모아 **중복·병목 리포트**를 월간 보고서 부록으로 낸다.
@@ -113,7 +128,7 @@ Red Team은 **작성자 AGENT와 별개 호출**로, 산출물·원본 입력·�
 - **월초(정산서 수령 후)**: ingest → 인사(스케줄 점검·급여·4대보험) ∥ 재고 → 회계 손익 → 게이트 → 월간 보고서
 - **연초/직원 변동 시**: `python3 scripts/calendar_gen.py --year YYYY --employees ... --out-csv ... --out-ics ...`
   → Red Team이 공휴일·기한을 확인 → 점주 동의 시 Google Calendar 커넥터로 일정 등록
-- **7월·1월**: 요율 파일 갱신 점검 (국민연금 기준소득월액 7월 변경, 최저임금·보험료율 1월 변경) → 새 `rates_YYYY.yaml` 작성, Red Team 검증 후 `status: verified`
+- **7월·1월**: 요율 파일 갱신 점검 (국민연금 기준소득월액 7월 변경, 최저임금·보험료율 1월 변경) → `rates_YYYY.yaml` 작성(급여 월의 연도로 자동 선택), Red Team 검증 후 `status: verified`
 - **수시**: 채용 요청, 퇴직, 인허가, 근무표 변경 시 해당 흐름
 
 ## 7. 보고 형식
